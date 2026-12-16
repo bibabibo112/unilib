@@ -25,21 +25,42 @@ document.addEventListener("DOMContentLoaded", () => {
   // --- TẠO MÃ QR ---
   createQRBtn.addEventListener("click", () => {
     let name = nameInput.value.trim();
-    let amount = amountInput.value.trim();
+    let rawAmount = amountInput.value.trim();
     let method = methodSelect.value;
 
-    // Kiểm tra tính hợp lệ của số tiền
-    if (!name || !amount || isNaN(amount) || parseFloat(amount) <= 0) {
+    // 1. Kiểm tra rỗng và định dạng số
+    if (!name || !rawAmount || isNaN(rawAmount)) {
+      qrBox.classList.add("hide");
       alert("Vui lòng nhập họ tên và số tiền hợp lệ!");
       return;
     }
 
-    // Tự động viết hoa chữ cái đầu của mỗi từ trong họ tên (cải thiện UX)
-    name = name.toLowerCase().split(' ').map((word) => {
-      return (word.charAt(0).toUpperCase() + word.slice(1));
-    }).join(' ');
+    const numAmount = parseFloat(rawAmount);
 
-    const qrData = `PAYMENT|NAME=${name}|AMOUNT=${amount}|METHOD=${method}`;
+    // 2. SỬA LỖI DEF-07 (TC_EP_01): Chặn giá trị dưới mức tối thiểu 10.000 VNĐ
+    if (numAmount < 10000) {
+      qrBox.classList.add("hide");
+      alert("Số tiền đặt cọc tối thiểu là 10.000 VNĐ!");
+      return;
+    }
+
+    // 3. SỬA LỖI DEF-07 (TC_BVA_05): Chặn giá trị vượt mức tối đa 5.000.000 VNĐ
+    if (numAmount > 5000000) {
+      qrBox.classList.add("hide");
+      alert("Số tiền đặt cọc tối đa là 5.000.000 VNĐ!");
+      return;
+    }
+
+    // Tự động viết hoa chữ cái đầu của mỗi từ trong họ tên (cải thiện UX)
+    name = name
+      .toLowerCase()
+      .split(/\s+/)
+      .map((word) => {
+        return word.charAt(0).toUpperCase() + word.slice(1);
+      })
+      .join(" ");
+
+    const qrData = `PAYMENT|NAME=${name}|AMOUNT=${numAmount}|METHOD=${method}`;
 
     QRCode.toDataURL(qrData, { width: 250 }).then((url) => {
       qrImg.src = url;
@@ -47,9 +68,9 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     sName.textContent = name;
-    sAmount.textContent = formatNumber(amount); // Dùng hàm format
+    sAmount.textContent = formatNumber(numAmount);
     sMethod.textContent = method;
-    sTime.textContent = new Date().toLocaleString('vi-VN'); // Dùng locale Việt Nam
+    sTime.textContent = new Date().toLocaleString("vi-VN");
 
     // Ẩn hình ảnh thành công khi tạo QR (nếu đã hiển thị)
     paymentSuccessImage.classList.add("hide");
@@ -77,11 +98,10 @@ document.addEventListener("DOMContentLoaded", () => {
     `;
     document.body.appendChild(msg);
 
-    // Tự tắt sau 3.8s và chuyển hướng về trang chủ (3 giây + 0.8 giây của animation popup)
+    // Tự tắt sau 3.8s và chuyển hướng về trang chủ
     setTimeout(() => {
       msg.remove();
-      // Giả lập chuyển về trang chủ sau khi xác nhận thanh toán
       window.location.href = "index.html";
-    }, 3800); 
+    }, 3800);
   });
 });

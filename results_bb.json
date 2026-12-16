@@ -1,0 +1,845 @@
+[
+ {
+  "id": "BB_AUTH_01",
+  "ref": "Hộp đen BB_AUTH_01; IT01",
+  "module": "Xác thực",
+  "technique": "EP",
+  "steps": "POST /register với tài khoản mới; đăng nhập lại",
+  "input": "student01 / student01@gmail.com / 123456",
+  "expected": "201, \"Đăng ký thành công!\"",
+  "actual": "HTTP 201, \"Đăng ký thành công!\"; đăng nhập lại bằng tài khoản vừa tạo: HTTP 200",
+  "result": "Pass",
+  "severity": "",
+  "note": "Dữ liệu vào đã bổ sung Email vì form đăng ký bắt buộc ô này (tài liệu thiếu).",
+  "evidence": [
+   "POST /register {\"username\": \"student01\", \"email\": \"student01@gmail.com\", \"password\": \"123456\"} -> 201 {\"message\": \"Đăng ký thành công!\"} (75 ms)",
+   "POST /login {\"username\": \"student01\", \"password\": \"123456\"} -> 200 {\"message\": \"Đăng nhập thành công!\", \"status\": \"success\", \"user_id\": 1, \"username\": \"student01\"} (65 ms)"
+  ]
+ },
+ {
+  "id": "BB_AUTH_02",
+  "ref": "Hộp đen BB_AUTH_02",
+  "module": "Xác thực",
+  "technique": "EP",
+  "steps": "Đăng ký lần hai cùng username",
+  "input": "student01 (đã tồn tại)",
+  "expected": "400, \"Tên người dùng đã tồn tại!\"",
+  "actual": "HTTP 400, \"Tên người dùng đã tồn tại!\"",
+  "result": "Pass",
+  "severity": "",
+  "note": "",
+  "evidence": [
+   "POST /register {\"username\": \"student01\", \"email\": \"student01@gmail.com\", \"password\": \"123456\"} -> 201 {\"message\": \"Đăng ký thành công!\"} (64 ms)",
+   "POST /register {\"username\": \"student01\", \"email\": \"student01@gmail.com\", \"password\": \"123456\"} -> 400 {\"message\": \"Tên người dùng đã tồn tại!\"} (1 ms)"
+  ]
+ },
+ {
+  "id": "BB_AUTH_03",
+  "ref": "Hộp đen BB_AUTH_03; IT01",
+  "module": "Xác thực",
+  "technique": "EP / State",
+  "steps": "Đăng nhập đúng rồi gọi /check-auth",
+  "input": "student01 / 123456",
+  "expected": "200, \"Đăng nhập thành công!\", có phiên",
+  "actual": "HTTP 200, \"Đăng nhập thành công!\"; /check-auth: HTTP 200, username=student01",
+  "result": "Pass",
+  "severity": "",
+  "note": "Việc chuyển sang index.html là hành vi giao diện, chưa thực thi.",
+  "evidence": [
+   "POST /register {\"username\": \"student01\", \"email\": \"student01@gmail.com\", \"password\": \"123456\"} -> 201 {\"message\": \"Đăng ký thành công!\"} (64 ms)",
+   "POST /login {\"username\": \"student01\", \"password\": \"123456\"} -> 200 {\"message\": \"Đăng nhập thành công!\", \"status\": \"success\", \"user_id\": 1, \"username\": \"student01\"} (62 ms)",
+   "GET /check-auth  -> 200 {\"status\": \"success\", \"user_id\": 1, \"username\": \"student01\"} (0 ms)"
+  ]
+ },
+ {
+  "id": "BB_AUTH_04",
+  "ref": "Hộp đen BB_AUTH_04; IT02",
+  "module": "Xác thực",
+  "technique": "EP",
+  "steps": "Đăng nhập sai mật khẩu",
+  "input": "student01 / wrongpass",
+  "expected": "401, \"Sai mật khẩu!\", không có phiên",
+  "actual": "HTTP 401, \"Sai mật khẩu!\"; /check-auth sau đó: HTTP 401 (chưa có phiên)",
+  "result": "Pass",
+  "severity": "",
+  "note": "",
+  "evidence": [
+   "POST /register {\"username\": \"student01\", \"email\": \"student01@gmail.com\", \"password\": \"123456\"} -> 201 {\"message\": \"Đăng ký thành công!\"} (64 ms)",
+   "POST /login {\"username\": \"student01\", \"password\": \"wrongpass\"} -> 401 {\"message\": \"Sai mật khẩu!\", \"status\": \"error\"} (63 ms)",
+   "GET /check-auth  -> 401 {\"status\": \"error\"} (0 ms)"
+  ]
+ },
+ {
+  "id": "BB_AUTH_05",
+  "ref": "Bổ sung (EP)",
+  "module": "Xác thực",
+  "technique": "EP",
+  "steps": "Đăng nhập tài khoản không tồn tại",
+  "input": "khongtontai / 123456",
+  "expected": "Báo lỗi 4xx kèm thông báo",
+  "actual": "HTTP 401, \"Tài khoản không tồn tại!\"",
+  "result": "Pass",
+  "severity": "",
+  "note": "",
+  "evidence": [
+   "POST /login {\"username\": \"khongtontai\", \"password\": \"123456\"} -> 401 {\"message\": \"Tài khoản không tồn tại!\", \"status\": \"error\"} (1 ms)"
+  ]
+ },
+ {
+  "id": "BB_AUTH_06",
+  "ref": "Bổ sung (EP)",
+  "module": "Xác thực",
+  "technique": "EP",
+  "steps": "Đăng ký với username rỗng",
+  "input": "username = \"\"",
+  "expected": "400, từ chối",
+  "actual": "HTTP 400, \"Thiếu tên đăng nhập hoặc mật khẩu!\"",
+  "result": "Pass",
+  "severity": "",
+  "note": "",
+  "evidence": [
+   "POST /register {\"username\": \"\", \"email\": \"a@b.com\", \"password\": \"123456\"} -> 400 {\"message\": \"Thiếu tên đăng nhập hoặc mật khẩu!\"} (0 ms)"
+  ]
+ },
+ {
+  "id": "BB_AUTH_07",
+  "ref": "Bổ sung (EP)",
+  "module": "Xác thực",
+  "technique": "EP",
+  "steps": "Đăng ký với password rỗng",
+  "input": "password = \"\"",
+  "expected": "400, từ chối",
+  "actual": "HTTP 400, \"Thiếu tên đăng nhập hoặc mật khẩu!\"",
+  "result": "Pass",
+  "severity": "",
+  "note": "",
+  "evidence": [
+   "POST /register {\"username\": \"student01\", \"email\": \"a@b.com\", \"password\": \"\"} -> 400 {\"message\": \"Thiếu tên đăng nhập hoặc mật khẩu!\"} (0 ms)"
+  ]
+ },
+ {
+  "id": "BB_AUTH_08",
+  "ref": "Bổ sung (EP)",
+  "module": "Xác thực",
+  "technique": "EP",
+  "steps": "Đăng ký với username chỉ gồm khoảng trắng (gọi thẳng API)",
+  "input": "username = \"   \"",
+  "expected": "400, từ chối",
+  "actual": "HTTP 201, \"Đăng ký thành công!\" (username chỉ gồm khoảng trắng bị chấp nhận)",
+  "result": "Fail",
+  "severity": "Thấp",
+  "note": "Giao diện đã trim() trước khi gửi nên người dùng thường không gặp; lỗi xuất hiện khi gọi API trực tiếp (Postman).",
+  "evidence": [
+   "POST /register {\"username\": \"   \", \"email\": \"a@b.com\", \"password\": \"123456\"} -> 201 {\"message\": \"Đăng ký thành công!\"} (64 ms)"
+  ]
+ },
+ {
+  "id": "BB_AUTH_09",
+  "ref": "Bổ sung (EP)",
+  "module": "Xác thực",
+  "technique": "EP",
+  "steps": "Đăng nhập tài khoản có thật nhưng không gửi password (gọi thẳng API)",
+  "input": "{username: student01}",
+  "expected": "Lỗi 4xx dạng JSON, không được sập 500",
+  "actual": "HTTP 500 (lỗi máy chủ, phản hồi không phải JSON)",
+  "result": "Fail",
+  "severity": "Trung bình",
+  "note": "Giao diện luôn gửi password nên chủ yếu ảnh hưởng khi gọi API trực tiếp.",
+  "evidence": [
+   "POST /register {\"username\": \"student01\", \"email\": \"student01@gmail.com\", \"password\": \"123456\"} -> 201 {\"message\": \"Đăng ký thành công!\"} (64 ms)",
+   "POST /login {\"username\": \"student01\"} -> 500 <text/html> (3 ms)"
+  ]
+ },
+ {
+  "id": "BB_AUTH_10",
+  "ref": "Bổ sung (EP)",
+  "module": "Xác thực",
+  "technique": "EP",
+  "steps": "Đăng nhập với chuỗi kiểu SQL injection",
+  "input": "' OR '1'='1",
+  "expected": "Từ chối, không tạo phiên",
+  "actual": "HTTP 401, \"Tài khoản không tồn tại!\"; /check-auth: HTTP 401",
+  "result": "Pass",
+  "severity": "",
+  "note": "",
+  "evidence": [
+   "POST /register {\"username\": \"student01\", \"email\": \"student01@gmail.com\", \"password\": \"123456\"} -> 201 {\"message\": \"Đăng ký thành công!\"} (67 ms)",
+   "POST /login {\"username\": \"' OR '1'='1\", \"password\": \"x\"} -> 401 {\"message\": \"Tài khoản không tồn tại!\", \"status\": \"error\"} (1 ms)",
+   "GET /check-auth  -> 401 {\"status\": \"error\"} (0 ms)"
+  ]
+ },
+ {
+  "id": "BB_AUTH_11",
+  "ref": "Chiến lược 1.2 (Đăng xuất)",
+  "module": "Xác thực",
+  "technique": "State",
+  "steps": "Đăng nhập, gọi /logout, rồi /check-auth",
+  "input": "-",
+  "expected": "/logout 200; /check-auth 401",
+  "actual": "/logout: HTTP 200; /check-auth sau đăng xuất: HTTP 401",
+  "result": "Pass",
+  "severity": "",
+  "note": "Nút Đăng xuất trên giao diện lại không gọi /logout (đọc mã index.html), xem Lỗi trong báo cáo.",
+  "evidence": [
+   "POST /register {\"username\": \"student01\", \"email\": \"student01@gmail.com\", \"password\": \"123456\"} -> 201 {\"message\": \"Đăng ký thành công!\"} (63 ms)",
+   "POST /login {\"username\": \"student01\", \"password\": \"123456\"} -> 200 {\"message\": \"Đăng nhập thành công!\", \"status\": \"success\", \"user_id\": 1, \"username\": \"student01\"} (62 ms)",
+   "POST /logout {} -> 200 {\"message\": \"Đã đăng xuất\", \"status\": \"success\"} (0 ms)",
+   "GET /check-auth  -> 401 {\"status\": \"error\"} (0 ms)"
+  ]
+ },
+ {
+  "id": "BB_AUTH_12",
+  "ref": "Chiến lược 1.2 (check-auth)",
+  "module": "Xác thực",
+  "technique": "EP",
+  "steps": "Gọi /check-auth khi chưa đăng nhập",
+  "input": "-",
+  "expected": "401",
+  "actual": "HTTP 401",
+  "result": "Pass",
+  "severity": "",
+  "note": "",
+  "evidence": [
+   "GET /check-auth  -> 401 {\"status\": \"error\"} (0 ms)"
+  ]
+ },
+ {
+  "id": "BB_BORROW_01",
+  "ref": "Hộp đen BB_BORROW_01; TC_ST_01; IT03",
+  "module": "Mượn - Trả",
+  "technique": "State",
+  "steps": "Đăng nhập, mượn sách khả dụng; kiểm tra danh sách và thử mượn bằng tài khoản khác",
+  "input": "Sách \"Python Programming 1\"",
+  "expected": "200, \"Mượn sách thành công!\"; Đã mượn = 1; sách bị khóa với người khác",
+  "actual": "HTTP 200, \"Mượn sách thành công!\"; số sách đang mượn = 1; người khác mượn cùng cuốn: HTTP 400 \"Sách đang được mượn\" (sách đã bị khóa)",
+  "result": "Pass",
+  "severity": "",
+  "note": "",
+  "evidence": [
+   "POST /register {\"username\": \"student01\", \"email\": \"student01@gmail.com\", \"password\": \"123456\"} -> 201 {\"message\": \"Đăng ký thành công!\"} (64 ms)",
+   "POST /login {\"username\": \"student01\", \"password\": \"123456\"} -> 200 {\"message\": \"Đăng nhập thành công!\", \"status\": \"success\", \"user_id\": 1, \"username\": \"student01\"} (63 ms)",
+   "POST /borrow {\"title\": \"Python Programming 1\", \"author\": \"Guido van Rossum\", \"image\": \"https://books.example/1.jpg\", \"isbn\": \"978000000001\"} -> 200 {\"book_id\": 1, \"borrow_id\": 1, \"message\": \"Mượn sách thành công!\", \"status\": \"success\"} (7 ms)",
+   "GET /api/user/borrowed-count  -> 200 {\"count\": 1} (2 ms)",
+   "GET /api/user/borrowed-books  -> 200 {\"books\": [{\"author\": \"Guido van Rossum\", \"book_id\": 1, \"borrow_date\": \"2026-12-15T03:12:59.553838\", \"borrow_id\": 1, \"image\": \"https://books.example/1.jpg\", \"title\": \"Python Programming 1\"}], \"status\": \"success\"} (1 ms)",
+   "POST /register {\"username\": \"student02\", \"email\": \"student02@gmail.com\", \"password\": \"123456\"} -> 201 {\"message\": \"Đăng ký thành công!\"} (63 ms)",
+   "POST /login {\"username\": \"student02\", \"password\": \"123456\"} -> 200 {\"message\": \"Đăng nhập thành công!\", \"status\": \"success\", \"user_id\": 2, \"username\": \"student02\"} (63 ms)",
+   "POST /borrow {\"title\": \"Python Programming 1\", \"author\": \"Guido van Rossum\", \"image\": \"https://books.example/1.jpg\", \"isbn\": \"978000000001\"} -> 400 {\"message\": \"Sách đang được mượn\", \"status\": \"error\"} (1 ms)"
+  ]
+ },
+ {
+  "id": "BB_BORROW_02",
+  "ref": "Hộp đen BB_BORROW_02; TC_ST_02; AT02",
+  "module": "Mượn - Trả",
+  "technique": "State",
+  "steps": "Mượn lại đúng cuốn mình đang giữ",
+  "input": "Cùng cuốn vừa mượn",
+  "expected": "400, \"Bạn đã mượn sách này rồi!\"; không tạo thêm phiếu",
+  "actual": "HTTP 400, \"Sách đang được mượn\"; số sách đang mượn vẫn = 1",
+  "result": "Fail",
+  "severity": "Cao",
+  "note": "",
+  "evidence": [
+   "POST /register {\"username\": \"student01\", \"email\": \"student01@gmail.com\", \"password\": \"123456\"} -> 201 {\"message\": \"Đăng ký thành công!\"} (63 ms)",
+   "POST /login {\"username\": \"student01\", \"password\": \"123456\"} -> 200 {\"message\": \"Đăng nhập thành công!\", \"status\": \"success\", \"user_id\": 1, \"username\": \"student01\"} (62 ms)",
+   "POST /borrow {\"title\": \"Python Programming 1\", \"author\": \"Guido van Rossum\", \"image\": \"https://books.example/1.jpg\", \"isbn\": \"978000000001\"} -> 200 {\"book_id\": 1, \"borrow_id\": 1, \"message\": \"Mượn sách thành công!\", \"status\": \"success\"} (3 ms)",
+   "POST /borrow {\"title\": \"Python Programming 1\", \"author\": \"Guido van Rossum\", \"image\": \"https://books.example/1.jpg\", \"isbn\": \"978000000001\"} -> 400 {\"message\": \"Sách đang được mượn\", \"status\": \"error\"} (0 ms)",
+   "GET /api/user/borrowed-count  -> 200 {\"count\": 1} (1 ms)"
+  ]
+ },
+ {
+  "id": "BB_BORROW_03",
+  "ref": "Hộp đen BB_BORROW_03; AT03",
+  "module": "Mượn - Trả",
+  "technique": "BVA",
+  "steps": "Đã mượn 3 cuốn, mượn tiếp cuốn thứ 4",
+  "input": "4 cuốn khác nhau",
+  "expected": "400, \"Bạn đã đạt giới hạn số sách mượn tối đa (3 cuốn)\"",
+  "actual": "3 cuốn đầu: HTTP [200, 200, 200]; cuốn thứ 4: HTTP 200, \"Mượn sách thành công!\"; số sách đang mượn = 4",
+  "result": "Fail",
+  "severity": "Cao",
+  "note": "",
+  "evidence": [
+   "POST /register {\"username\": \"student01\", \"email\": \"student01@gmail.com\", \"password\": \"123456\"} -> 201 {\"message\": \"Đăng ký thành công!\"} (64 ms)",
+   "POST /login {\"username\": \"student01\", \"password\": \"123456\"} -> 200 {\"message\": \"Đăng nhập thành công!\", \"status\": \"success\", \"user_id\": 1, \"username\": \"student01\"} (62 ms)",
+   "POST /borrow {\"title\": \"Python Programming 1\", \"author\": \"Guido van Rossum\", \"image\": \"https://books.example/1.jpg\", \"isbn\": \"978000000001\"} -> 200 {\"book_id\": 1, \"borrow_id\": 1, \"message\": \"Mượn sách thành công!\", \"status\": \"success\"} (4 ms)",
+   "POST /borrow {\"title\": \"Python Programming 2\", \"author\": \"Guido van Rossum\", \"image\": \"https://books.example/2.jpg\", \"isbn\": \"978000000002\"} -> 200 {\"book_id\": 2, \"borrow_id\": 2, \"message\": \"Mượn sách thành công!\", \"status\": \"success\"} (2 ms)",
+   "POST /borrow {\"title\": \"Python Programming 3\", \"author\": \"Guido van Rossum\", \"image\": \"https://books.example/3.jpg\", \"isbn\": \"978000000003\"} -> 200 {\"book_id\": 3, \"borrow_id\": 3, \"message\": \"Mượn sách thành công!\", \"status\": \"success\"} (2 ms)",
+   "POST /borrow {\"title\": \"Python Programming 4\", \"author\": \"Guido van Rossum\", \"image\": \"https://books.example/4.jpg\", \"isbn\": \"978000000004\"} -> 200 {\"book_id\": 4, \"borrow_id\": 4, \"message\": \"Mượn sách thành công!\", \"status\": \"success\"} (2 ms)",
+   "GET /api/user/borrowed-count  -> 200 {\"count\": 4} (1 ms)"
+  ]
+ },
+ {
+  "id": "BB_BORROW_04",
+  "ref": "Bổ sung (BVA)",
+  "module": "Mượn - Trả",
+  "technique": "BVA",
+  "steps": "Mượn đúng 3 cuốn (biên trên cho phép)",
+  "input": "3 cuốn khác nhau",
+  "expected": "Cả 3 đều thành công; Đã mượn = 3",
+  "actual": "3 cuốn liên tiếp: HTTP [200, 200, 200]; số sách đang mượn = 3",
+  "result": "Pass",
+  "severity": "",
+  "note": "",
+  "evidence": [
+   "POST /register {\"username\": \"student01\", \"email\": \"student01@gmail.com\", \"password\": \"123456\"} -> 201 {\"message\": \"Đăng ký thành công!\"} (64 ms)",
+   "POST /login {\"username\": \"student01\", \"password\": \"123456\"} -> 200 {\"message\": \"Đăng nhập thành công!\", \"status\": \"success\", \"user_id\": 1, \"username\": \"student01\"} (66 ms)",
+   "POST /borrow {\"title\": \"Python Programming 1\", \"author\": \"Guido van Rossum\", \"image\": \"https://books.example/1.jpg\", \"isbn\": \"978000000001\"} -> 200 {\"book_id\": 1, \"borrow_id\": 1, \"message\": \"Mượn sách thành công!\", \"status\": \"success\"} (3 ms)",
+   "POST /borrow {\"title\": \"Python Programming 2\", \"author\": \"Guido van Rossum\", \"image\": \"https://books.example/2.jpg\", \"isbn\": \"978000000002\"} -> 200 {\"book_id\": 2, \"borrow_id\": 2, \"message\": \"Mượn sách thành công!\", \"status\": \"success\"} (3 ms)",
+   "POST /borrow {\"title\": \"Python Programming 3\", \"author\": \"Guido van Rossum\", \"image\": \"https://books.example/3.jpg\", \"isbn\": \"978000000003\"} -> 200 {\"book_id\": 3, \"borrow_id\": 3, \"message\": \"Mượn sách thành công!\", \"status\": \"success\"} (2 ms)",
+   "GET /api/user/borrowed-count  -> 200 {\"count\": 3} (1 ms)"
+  ]
+ },
+ {
+  "id": "BB_BORROW_05",
+  "ref": "Bổ sung (EP)",
+  "module": "Mượn - Trả",
+  "technique": "EP",
+  "steps": "Mượn sách khi chưa đăng nhập",
+  "input": "-",
+  "expected": "401, \"Chưa đăng nhập\"",
+  "actual": "HTTP 401, \"Chưa đăng nhập\"",
+  "result": "Pass",
+  "severity": "",
+  "note": "",
+  "evidence": [
+   "POST /borrow {\"title\": \"Python Programming 1\", \"author\": \"Guido van Rossum\", \"image\": \"https://books.example/1.jpg\", \"isbn\": \"978000000001\"} -> 401 {\"message\": \"Chưa đăng nhập\", \"status\": \"error\"} (0 ms)"
+  ]
+ },
+ {
+  "id": "BB_BORROW_06",
+  "ref": "Bổ sung (EP)",
+  "module": "Mượn - Trả",
+  "technique": "EP",
+  "steps": "Mượn thiếu tên sách hoặc thiếu tác giả",
+  "input": "{title} / {author}",
+  "expected": "400, \"Thiếu thông tin sách\"",
+  "actual": "thiếu tác giả: HTTP 400 \"Thiếu thông tin sách\"; thiếu tên sách: HTTP 400 \"Thiếu thông tin sách\"",
+  "result": "Pass",
+  "severity": "",
+  "note": "",
+  "evidence": [
+   "POST /register {\"username\": \"student01\", \"email\": \"student01@gmail.com\", \"password\": \"123456\"} -> 201 {\"message\": \"Đăng ký thành công!\"} (65 ms)",
+   "POST /login {\"username\": \"student01\", \"password\": \"123456\"} -> 200 {\"message\": \"Đăng nhập thành công!\", \"status\": \"success\", \"user_id\": 1, \"username\": \"student01\"} (65 ms)",
+   "POST /borrow {\"title\": \"Python\"} -> 400 {\"message\": \"Thiếu thông tin sách\", \"status\": \"error\"} (0 ms)",
+   "POST /borrow {\"author\": \"Guido\"} -> 400 {\"message\": \"Thiếu thông tin sách\", \"status\": \"error\"} (0 ms)"
+  ]
+ },
+ {
+  "id": "BB_BORROW_07",
+  "ref": "Bổ sung (State)",
+  "module": "Mượn - Trả",
+  "technique": "State",
+  "steps": "Người thứ hai mượn cuốn đang bị người thứ nhất giữ",
+  "input": "-",
+  "expected": "400, báo sách không khả dụng",
+  "actual": "người dùng thứ hai mượn cuốn đang bị giữ: HTTP 400, \"Sách đang được mượn\"",
+  "result": "Pass",
+  "severity": "",
+  "note": "",
+  "evidence": [
+   "POST /register {\"username\": \"student01\", \"email\": \"student01@gmail.com\", \"password\": \"123456\"} -> 201 {\"message\": \"Đăng ký thành công!\"} (67 ms)",
+   "POST /login {\"username\": \"student01\", \"password\": \"123456\"} -> 200 {\"message\": \"Đăng nhập thành công!\", \"status\": \"success\", \"user_id\": 1, \"username\": \"student01\"} (63 ms)",
+   "POST /borrow {\"title\": \"Python Programming 1\", \"author\": \"Guido van Rossum\", \"image\": \"https://books.example/1.jpg\", \"isbn\": \"978000000001\"} -> 200 {\"book_id\": 1, \"borrow_id\": 1, \"message\": \"Mượn sách thành công!\", \"status\": \"success\"} (4 ms)",
+   "POST /register {\"username\": \"student02\", \"email\": \"student02@gmail.com\", \"password\": \"123456\"} -> 201 {\"message\": \"Đăng ký thành công!\"} (65 ms)",
+   "POST /login {\"username\": \"student02\", \"password\": \"123456\"} -> 200 {\"message\": \"Đăng nhập thành công!\", \"status\": \"success\", \"user_id\": 2, \"username\": \"student02\"} (63 ms)",
+   "POST /borrow {\"title\": \"Python Programming 1\", \"author\": \"Guido van Rossum\", \"image\": \"https://books.example/1.jpg\", \"isbn\": \"978000000001\"} -> 400 {\"message\": \"Sách đang được mượn\", \"status\": \"error\"} (1 ms)"
+  ]
+ },
+ {
+  "id": "BB_BORROW_08",
+  "ref": "Bổ sung (State)",
+  "module": "Mượn - Trả",
+  "technique": "State",
+  "steps": "Chu trình mượn, trả, mượn lại cùng một cuốn",
+  "input": "-",
+  "expected": "Cả 3 thao tác thành công; Đã mượn = 1",
+  "actual": "mượn: 200, trả: 200, mượn lại: 200; số sách đang mượn = 1",
+  "result": "Pass",
+  "severity": "",
+  "note": "",
+  "evidence": [
+   "POST /register {\"username\": \"student01\", \"email\": \"student01@gmail.com\", \"password\": \"123456\"} -> 201 {\"message\": \"Đăng ký thành công!\"} (64 ms)",
+   "POST /login {\"username\": \"student01\", \"password\": \"123456\"} -> 200 {\"message\": \"Đăng nhập thành công!\", \"status\": \"success\", \"user_id\": 1, \"username\": \"student01\"} (64 ms)",
+   "POST /borrow {\"title\": \"Python Programming 1\", \"author\": \"Guido van Rossum\", \"image\": \"https://books.example/1.jpg\", \"isbn\": \"978000000001\"} -> 200 {\"book_id\": 1, \"borrow_id\": 1, \"message\": \"Mượn sách thành công!\", \"status\": \"success\"} (4 ms)",
+   "POST /return {\"book_id\": 1} -> 200 {\"message\": \"Trả sách thành công!\", \"status\": \"success\"} (2 ms)",
+   "POST /borrow {\"title\": \"Python Programming 1\", \"author\": \"Guido van Rossum\", \"image\": \"https://books.example/1.jpg\", \"isbn\": \"978000000001\"} -> 200 {\"book_id\": 1, \"borrow_id\": 2, \"message\": \"Mượn sách thành công!\", \"status\": \"success\"} (2 ms)",
+   "GET /api/user/borrowed-count  -> 200 {\"count\": 1} (1 ms)"
+  ]
+ },
+ {
+  "id": "BB_RETURN_01",
+  "ref": "Hộp đen BB_RETURN_01; TC_ST_03; IT04",
+  "module": "Mượn - Trả",
+  "technique": "State",
+  "steps": "Mượn rồi trả; kiểm tra danh sách và mượn lại bằng tài khoản khác",
+  "input": "book_id vừa mượn",
+  "expected": "200, \"Trả sách thành công!\"; Đã mượn = 0; sách khả dụng trở lại",
+  "actual": "HTTP 200, \"Trả sách thành công!\"; số sách đang mượn = 0; người khác mượn lại cuốn này: HTTP 200 (sách khả dụng trở lại)",
+  "result": "Pass",
+  "severity": "",
+  "note": "Hộp thoại xác nhận khi bấm Trả là hành vi giao diện, chưa thực thi.",
+  "evidence": [
+   "POST /register {\"username\": \"student01\", \"email\": \"student01@gmail.com\", \"password\": \"123456\"} -> 201 {\"message\": \"Đăng ký thành công!\"} (65 ms)",
+   "POST /login {\"username\": \"student01\", \"password\": \"123456\"} -> 200 {\"message\": \"Đăng nhập thành công!\", \"status\": \"success\", \"user_id\": 1, \"username\": \"student01\"} (64 ms)",
+   "POST /borrow {\"title\": \"Python Programming 1\", \"author\": \"Guido van Rossum\", \"image\": \"https://books.example/1.jpg\", \"isbn\": \"978000000001\"} -> 200 {\"book_id\": 1, \"borrow_id\": 1, \"message\": \"Mượn sách thành công!\", \"status\": \"success\"} (3 ms)",
+   "POST /return {\"book_id\": 1} -> 200 {\"message\": \"Trả sách thành công!\", \"status\": \"success\"} (1 ms)",
+   "GET /api/user/borrowed-count  -> 200 {\"count\": 0} (1 ms)",
+   "GET /api/user/borrowed-books  -> 200 {\"books\": [], \"status\": \"success\"} (0 ms)",
+   "POST /register {\"username\": \"student02\", \"email\": \"student02@gmail.com\", \"password\": \"123456\"} -> 201 {\"message\": \"Đăng ký thành công!\"} (64 ms)",
+   "POST /login {\"username\": \"student02\", \"password\": \"123456\"} -> 200 {\"message\": \"Đăng nhập thành công!\", \"status\": \"success\", \"user_id\": 2, \"username\": \"student02\"} (63 ms)",
+   "POST /borrow {\"title\": \"Python Programming 1\", \"author\": \"Guido van Rossum\", \"image\": \"https://books.example/1.jpg\", \"isbn\": \"978000000001\"} -> 200 {\"book_id\": 1, \"borrow_id\": 2, \"message\": \"Mượn sách thành công!\", \"status\": \"success\"} (2 ms)"
+  ]
+ },
+ {
+  "id": "BB_RETURN_02",
+  "ref": "Bổ sung (EP)",
+  "module": "Mượn - Trả",
+  "technique": "EP",
+  "steps": "Trả cuốn chưa mượn",
+  "input": "book_id = 1",
+  "expected": "400, \"Không tìm thấy sách đã mượn\"",
+  "actual": "HTTP 400, \"Không tìm thấy sách đã mượn\"",
+  "result": "Pass",
+  "severity": "",
+  "note": "",
+  "evidence": [
+   "POST /register {\"username\": \"student01\", \"email\": \"student01@gmail.com\", \"password\": \"123456\"} -> 201 {\"message\": \"Đăng ký thành công!\"} (64 ms)",
+   "POST /login {\"username\": \"student01\", \"password\": \"123456\"} -> 200 {\"message\": \"Đăng nhập thành công!\", \"status\": \"success\", \"user_id\": 1, \"username\": \"student01\"} (63 ms)",
+   "POST /return {\"book_id\": 1} -> 400 {\"message\": \"Không tìm thấy sách đã mượn\", \"status\": \"error\"} (1 ms)"
+  ]
+ },
+ {
+  "id": "BB_RETURN_03",
+  "ref": "Bổ sung (EP)",
+  "module": "Mượn - Trả",
+  "technique": "EP",
+  "steps": "Người khác trả hộ cuốn của mình",
+  "input": "-",
+  "expected": "400; phiếu mượn gốc không đổi",
+  "actual": "người khác trả hộ: HTTP 400, \"Không tìm thấy sách đã mượn\"; phiếu mượn gốc vẫn còn (count=1)",
+  "result": "Pass",
+  "severity": "",
+  "note": "",
+  "evidence": [
+   "POST /register {\"username\": \"student01\", \"email\": \"student01@gmail.com\", \"password\": \"123456\"} -> 201 {\"message\": \"Đăng ký thành công!\"} (64 ms)",
+   "POST /login {\"username\": \"student01\", \"password\": \"123456\"} -> 200 {\"message\": \"Đăng nhập thành công!\", \"status\": \"success\", \"user_id\": 1, \"username\": \"student01\"} (63 ms)",
+   "POST /borrow {\"title\": \"Python Programming 1\", \"author\": \"Guido van Rossum\", \"image\": \"https://books.example/1.jpg\", \"isbn\": \"978000000001\"} -> 200 {\"book_id\": 1, \"borrow_id\": 1, \"message\": \"Mượn sách thành công!\", \"status\": \"success\"} (3 ms)",
+   "POST /register {\"username\": \"student02\", \"email\": \"student02@gmail.com\", \"password\": \"123456\"} -> 201 {\"message\": \"Đăng ký thành công!\"} (64 ms)",
+   "POST /login {\"username\": \"student02\", \"password\": \"123456\"} -> 200 {\"message\": \"Đăng nhập thành công!\", \"status\": \"success\", \"user_id\": 2, \"username\": \"student02\"} (63 ms)",
+   "POST /return {\"book_id\": 1} -> 400 {\"message\": \"Không tìm thấy sách đã mượn\", \"status\": \"error\"} (1 ms)",
+   "GET /api/user/borrowed-count  -> 200 {\"count\": 1} (1 ms)"
+  ]
+ },
+ {
+  "id": "BB_RETURN_04",
+  "ref": "Bổ sung (State)",
+  "module": "Mượn - Trả",
+  "technique": "State",
+  "steps": "Trả cùng một cuốn hai lần",
+  "input": "-",
+  "expected": "Lần 1: 200; lần 2: 400",
+  "actual": "lần 1: HTTP 200; lần 2: HTTP 400, \"Không tìm thấy sách đã mượn\"",
+  "result": "Pass",
+  "severity": "",
+  "note": "",
+  "evidence": [
+   "POST /register {\"username\": \"student01\", \"email\": \"student01@gmail.com\", \"password\": \"123456\"} -> 201 {\"message\": \"Đăng ký thành công!\"} (64 ms)",
+   "POST /login {\"username\": \"student01\", \"password\": \"123456\"} -> 200 {\"message\": \"Đăng nhập thành công!\", \"status\": \"success\", \"user_id\": 1, \"username\": \"student01\"} (63 ms)",
+   "POST /borrow {\"title\": \"Python Programming 1\", \"author\": \"Guido van Rossum\", \"image\": \"https://books.example/1.jpg\", \"isbn\": \"978000000001\"} -> 200 {\"book_id\": 1, \"borrow_id\": 1, \"message\": \"Mượn sách thành công!\", \"status\": \"success\"} (4 ms)",
+   "POST /return {\"book_id\": 1} -> 200 {\"message\": \"Trả sách thành công!\", \"status\": \"success\"} (1 ms)",
+   "POST /return {\"book_id\": 1} -> 400 {\"message\": \"Không tìm thấy sách đã mượn\", \"status\": \"error\"} (1 ms)"
+  ]
+ },
+ {
+  "id": "BB_RETURN_05",
+  "ref": "Bổ sung (EP)",
+  "module": "Mượn - Trả",
+  "technique": "EP",
+  "steps": "Trả sách khi chưa đăng nhập",
+  "input": "-",
+  "expected": "401",
+  "actual": "HTTP 401, \"Chưa đăng nhập\"",
+  "result": "Pass",
+  "severity": "",
+  "note": "",
+  "evidence": [
+   "POST /return {\"book_id\": 1} -> 401 {\"message\": \"Chưa đăng nhập\", \"status\": \"error\"} (0 ms)"
+  ]
+ },
+ {
+  "id": "BB_RETURN_06",
+  "ref": "Bổ sung (EP)",
+  "module": "Mượn - Trả",
+  "technique": "EP",
+  "steps": "Trả với book_id không hợp lệ hoặc thiếu",
+  "input": "\"abc\" / (không có)",
+  "expected": "400, \"book_id không hợp lệ\"",
+  "actual": "book_id='abc': HTTP 400; thiếu book_id: HTTP 400",
+  "result": "Pass",
+  "severity": "",
+  "note": "",
+  "evidence": [
+   "POST /register {\"username\": \"student01\", \"email\": \"student01@gmail.com\", \"password\": \"123456\"} -> 201 {\"message\": \"Đăng ký thành công!\"} (63 ms)",
+   "POST /login {\"username\": \"student01\", \"password\": \"123456\"} -> 200 {\"message\": \"Đăng nhập thành công!\", \"status\": \"success\", \"user_id\": 1, \"username\": \"student01\"} (62 ms)",
+   "POST /return {\"book_id\": \"abc\"} -> 400 {\"message\": \"book_id không hợp lệ\", \"status\": \"error\"} (0 ms)",
+   "POST /return {} -> 400 {\"message\": \"book_id không hợp lệ\", \"status\": \"error\"} (0 ms)"
+  ]
+ },
+ {
+  "id": "BB_MISC_01",
+  "ref": "Bổ sung",
+  "module": "Mượn - Trả",
+  "technique": "EP",
+  "steps": "Lấy số sách và danh sách đã mượn khi chưa đăng nhập",
+  "input": "-",
+  "expected": "count = 0; danh sách: 401",
+  "actual": "borrowed-count: HTTP 200 {'count': 0}; borrowed-books: HTTP 401",
+  "result": "Pass",
+  "severity": "",
+  "note": "",
+  "evidence": [
+   "GET /api/user/borrowed-count  -> 200 {\"count\": 0} (0 ms)",
+   "GET /api/user/borrowed-books  -> 401 {\"message\": \"Chưa đăng nhập\", \"status\": \"error\"} (0 ms)"
+  ]
+ },
+ {
+  "id": "BB_CHAT_01",
+  "ref": "Hộp đen BB_CHAT_01",
+  "module": "Chatbot",
+  "technique": "EP",
+  "steps": "Gửi lời chào (thường và viết hoa)",
+  "input": "\"xin chào\" / \"XIN CHÀO\"",
+  "expected": "\"Xin chào mình là Trợ lý ảo UniLib! Mình có thể giúp gì cho bạn?\"",
+  "actual": "HTTP 200, \"Xin chào mình là Trợ lý ảo UniLib! Mình có thể giúp gì cho bạn?\"; viết hoa: \"Xin chào mình là Trợ lý ảo UniLib! Mình ...\"",
+  "result": "Pass",
+  "severity": "",
+  "note": "Lời chào mở đầu hiển thị trên giao diện lại ghi \"trợ lý AI của Thư viện\" (khác tên).",
+  "evidence": [
+   "POST /chat {\"message\": \"xin chào\"} -> 200 {\"confidence\": 1.0, \"reply\": \"Xin chào mình là Trợ lý ảo UniLib! Mình có thể giúp gì cho bạn?\", \"source\": \"greeting\"} (0 ms)",
+   "POST /chat {\"message\": \"XIN CHÀO\"} -> 200 {\"confidence\": 1.0, \"reply\": \"Xin chào mình là Trợ lý ảo UniLib! Mình có thể giúp gì cho bạn?\", \"source\": \"greeting\"} (0 ms)"
+  ]
+ },
+ {
+  "id": "BB_CHAT_02",
+  "ref": "Hộp đen BB_CHAT_02; AT04",
+  "module": "Chatbot",
+  "technique": "EP",
+  "steps": "Hỏi thời gian mượn sách, đo thời gian phản hồi",
+  "input": "\"thời gian mượn sách\"",
+  "expected": "Trả lời 14 ngày (theo faq.json), confidence >= 0.30, dưới 1 giây",
+  "actual": "HTTP 200, confidence=0.950, 1210 ms, trả lời: \"Thời gian mượn sách phổ biến tại thư viện UniLib là 14 ngày ...\"",
+  "result": "Fail",
+  "severity": "",
+  "note": "Đã đổi dữ liệu vào theo tài liệu hộp đen mới (trước đây là \"mượn sách được bao lâu\").",
+  "evidence": [
+   "POST /chat {\"message\": \"thời gian mượn sách\"} -> 200 {\"confidence\": 0.95, \"reply\": \"Thời gian mượn sách phổ biến tại thư viện UniLib là 14 ngày (2 tuần) cho mỗi lần mượn. Một số loại tài liệu đặc biệt có thể có thời gian ngắn hơn bạn nhé!\", \"source\": \"gemini\"} (1210 ms)"
+  ]
+ },
+ {
+  "id": "BB_CHAT_03",
+  "ref": "Hộp đen BB_CHAT_03",
+  "module": "Chatbot",
+  "technique": "EP",
+  "steps": "Hỏi câu ngoài phạm vi thư viện",
+  "input": "\"thời tiết hôm nay thế nào\"",
+  "expected": "\"Xin lỗi, hiện tại mình chưa có dữ liệu cho câu hỏi này.\"",
+  "actual": "HTTP 200, confidence=0.950, trả lời: \"Chào bạn, với vai trò là trợ lý ảo của thư viện UniLib, tôi chỉ có thể...\"",
+  "result": "Fail",
+  "severity": "Cao",
+  "note": "",
+  "evidence": [
+   "POST /chat {\"message\": \"thời tiết hôm nay thế nào\"} -> 200 {\"confidence\": 0.95, \"reply\": \"Chào bạn, với vai trò là trợ lý ảo của thư viện UniLib, tôi chỉ có thể hỗ trợ bạn các thông tin liên quan đến thư viện và việc học tập thôi nhé. Thời tiết hôm nay bạn có thể xem trên các ứng dụng dự  (1476 ms)"
+  ]
+ },
+ {
+  "id": "BB_CHAT_04",
+  "ref": "Bổ sung (EP)",
+  "module": "Chatbot",
+  "technique": "EP",
+  "steps": "Gửi tin nhắn rỗng hoặc toàn khoảng trắng",
+  "input": "\"\" / \"   \"",
+  "expected": "400, \"Message is required\"",
+  "actual": "rỗng: HTTP 400 {'error': 'Message is required'}; toàn khoảng trắng: HTTP 400",
+  "result": "Pass",
+  "severity": "",
+  "note": "",
+  "evidence": [
+   "POST /chat {\"message\": \"\"} -> 400 {\"error\": \"Message is required\"} (1 ms)",
+   "POST /chat {\"message\": \"   \"} -> 400 {\"error\": \"Message is required\"} (1 ms)"
+  ]
+ },
+ {
+  "id": "BB_CHAT_05",
+  "ref": "IT05",
+  "module": "Chatbot",
+  "technique": "EP",
+  "steps": "Hỏi bằng cụm từ khóa ngắn",
+  "input": "\"mượn sách\"",
+  "expected": "Trả lời từ FAQ, confidence >= 0.30",
+  "actual": "HTTP 200, source=gemini, confidence=0.950",
+  "result": "Fail",
+  "severity": "",
+  "note": "",
+  "evidence": [
+   "POST /chat {\"message\": \"mượn sách\"} -> 200 {\"confidence\": 0.95, \"reply\": \"Chào bạn, để mượn sách tại thư viện UniLib, mỗi sinh viên thường được mượn tối đa 3-5 cuốn trong thời gian 14 ngày. Bạn hãy mang sách cùng thẻ sinh viên đến quầy thủ thư hoặc đăng nhập vào hệ thống U (775 ms)"
+  ]
+ },
+ {
+  "id": "BB_CHAT_06",
+  "ref": "Bổ sung (EP)",
+  "module": "Chatbot",
+  "technique": "EP",
+  "steps": "Gửi message không phải chuỗi (gọi thẳng API)",
+  "input": "{message: 123}",
+  "expected": "400, không được sập 500",
+  "actual": "HTTP 400",
+  "result": "Pass",
+  "severity": "",
+  "note": "Giao diện luôn gửi chuỗi nên chủ yếu ảnh hưởng khi gọi API trực tiếp.",
+  "evidence": [
+   "POST /chat {\"message\": 123} -> 400 {\"error\": \"Message is required\"} (1 ms)"
+  ]
+ },
+ {
+  "id": "BB_CHAT_07",
+  "ref": "Bổ sung (EP)",
+  "module": "Chatbot",
+  "technique": "EP",
+  "steps": "Hỏi bằng một từ khóa",
+  "input": "\"wifi\"",
+  "expected": "Trả lời về wifi từ FAQ",
+  "actual": "HTTP 200, confidence=0.950, source=gemini",
+  "result": "Fail",
+  "severity": "",
+  "note": "",
+  "evidence": [
+   "POST /chat {\"message\": \"wifi\"} -> 200 {\"confidence\": 0.95, \"reply\": \"Chào bạn! Rất tiếc, thông tin về mạng Wi-Fi hiện không nằm trong phạm vi hỗ trợ của tôi. Nếu bạn cần tra cứu sách, thông tin về giờ mở cửa hoặc các dịch vụ khác của thư viện UniLib, hãy cho tôi biết  (1103 ms)"
+  ]
+ },
+ {
+  "id": "BB_CHAT_08",
+  "ref": "Bổ sung (EP)",
+  "module": "Chatbot",
+  "technique": "EP",
+  "steps": "Hỏi đúng nguyên văn một câu trong FAQ",
+  "input": "\"Thư viện có wifi miễn phí không?\"",
+  "expected": "Trả lời về wifi, confidence cao",
+  "actual": "HTTP 200, confidence=0.950",
+  "result": "Fail",
+  "severity": "",
+  "note": "",
+  "evidence": [
+   "POST /chat {\"message\": \"Thư viện có wifi miễn phí không?\"} -> 200 {\"confidence\": 0.95, \"reply\": \"Chào bạn, rất tiếc thông tin này nằm ngoài phạm vi hỗ trợ của trợ lý thư viện UniLib. Bạn có thể hỏi mình về giờ mở cửa, cách tra cứu sách, mượn trả sách hoặc các quy định khác của thư viện nhé!\", \"s (3501 ms)"
+  ]
+ },
+ {
+  "id": "BB_SEARCH_01",
+  "ref": "Hộp đen BB_SEARCH_01; ST02",
+  "module": "Tìm kiếm",
+  "technique": "EP",
+  "steps": "Nhập \"Python\", bấm kính lúp",
+  "input": "\"Python\"",
+  "expected": "Danh sách sách liên quan từ Google Books API",
+  "actual": "Chưa thực thi",
+  "result": "Chưa thực thi",
+  "severity": "",
+  "note": "Cần trình duyệt và kết nối Internet tới Google Books API.",
+  "evidence": []
+ },
+ {
+  "id": "BB_SEARCH_02",
+  "ref": "Hộp đen BB_SEARCH_02",
+  "module": "Tìm kiếm",
+  "technique": "EP",
+  "steps": "Nhập từ khóa không tồn tại",
+  "input": "\"xyz123abcd\"",
+  "expected": "\"Không tìm thấy sách nào.\"",
+  "actual": "Chưa thực thi",
+  "result": "Chưa thực thi",
+  "severity": "",
+  "note": "Cần trình duyệt và Google Books API. Đọc mã: nhánh !data.items hiển thị đúng thông báo này.",
+  "evidence": []
+ },
+ {
+  "id": "BB_SEARCH_03",
+  "ref": "Hộp đen BB_SEARCH_03",
+  "module": "Tìm kiếm",
+  "technique": "EP",
+  "steps": "Click thẻ sách",
+  "input": "Click chuột",
+  "expected": "Popup có bìa, tác giả, ngày xuất bản, mô tả, nút Đọc trực tuyến",
+  "actual": "Chưa thực thi",
+  "result": "Chưa thực thi",
+  "severity": "",
+  "note": "Cần trình duyệt. Đọc mã: popup có đủ các thành phần.",
+  "evidence": []
+ },
+ {
+  "id": "BB_PAY_01",
+  "ref": "Hộp đen BB_PAY_01; ST04",
+  "module": "Thanh toán cọc",
+  "technique": "EP",
+  "steps": "Tạo mã QR với họ tên và số tiền hợp lệ",
+  "input": "Nguyễn Văn A / 50.000",
+  "expected": "Sinh mã QR và bảng tóm tắt",
+  "actual": "Chưa thực thi",
+  "result": "Chưa thực thi",
+  "severity": "",
+  "note": "Chưa có payment.html và payment.js để đánh giá.",
+  "evidence": []
+ },
+ {
+  "id": "BB_PAY_02",
+  "ref": "Hộp đen BB_PAY_02; TC_ST_04",
+  "module": "Thanh toán cọc",
+  "technique": "State",
+  "steps": "Bấm \"Tôi đã thanh toán\"",
+  "input": "-",
+  "expected": "Ghi nhận giao dịch cọc",
+  "actual": "Chưa thực thi",
+  "result": "Chưa thực thi",
+  "severity": "",
+  "note": "Chưa có mã nguồn; app.py không có API lưu giao dịch cọc nên cần xác nhận nơi lưu.",
+  "evidence": []
+ },
+ {
+  "id": "TC_BVA_01",
+  "ref": "Kỹ thuật TC_BVA_01",
+  "module": "Thanh toán cọc",
+  "technique": "BVA",
+  "steps": "Số tiền cọc tối thiểu",
+  "input": "10.000",
+  "expected": "Tạo QR thành công",
+  "actual": "Chưa thực thi",
+  "result": "Chưa thực thi",
+  "severity": "",
+  "note": "Chưa có mã nguồn payment.",
+  "evidence": []
+ },
+ {
+  "id": "TC_BVA_02",
+  "ref": "Kỹ thuật TC_BVA_02",
+  "module": "Thanh toán cọc",
+  "technique": "BVA",
+  "steps": "Sát biên dưới",
+  "input": "10.001",
+  "expected": "Tạo QR thành công",
+  "actual": "Chưa thực thi",
+  "result": "Chưa thực thi",
+  "severity": "",
+  "note": "Chưa có mã nguồn payment.",
+  "evidence": []
+ },
+ {
+  "id": "TC_BVA_03",
+  "ref": "Kỹ thuật TC_BVA_03",
+  "module": "Thanh toán cọc",
+  "technique": "BVA",
+  "steps": "Số tiền tối đa",
+  "input": "5.000.000",
+  "expected": "Tạo QR thành công",
+  "actual": "Chưa thực thi",
+  "result": "Chưa thực thi",
+  "severity": "",
+  "note": "Chưa có mã nguồn payment.",
+  "evidence": []
+ },
+ {
+  "id": "TC_BVA_04",
+  "ref": "Bổ sung (BVA)",
+  "module": "Thanh toán cọc",
+  "technique": "BVA",
+  "steps": "Sát biên trên",
+  "input": "4.999.999",
+  "expected": "Tạo QR thành công",
+  "actual": "Chưa thực thi",
+  "result": "Chưa thực thi",
+  "severity": "",
+  "note": "Ca bổ sung: tài liệu chưa có.",
+  "evidence": []
+ },
+ {
+  "id": "TC_BVA_05",
+  "ref": "Bổ sung (BVA)",
+  "module": "Thanh toán cọc",
+  "technique": "BVA",
+  "steps": "Vượt biên trên",
+  "input": "5.000.001",
+  "expected": "Báo lỗi vượt mức tối đa",
+  "actual": "Chưa thực thi",
+  "result": "Chưa thực thi",
+  "severity": "",
+  "note": "Ca bổ sung: tài liệu chưa có biên trên.",
+  "evidence": []
+ },
+ {
+  "id": "TC_EP_01",
+  "ref": "Kỹ thuật TC_EP_01",
+  "module": "Thanh toán cọc",
+  "technique": "EP/BVA",
+  "steps": "Dưới tối thiểu",
+  "input": "9.999",
+  "expected": "Báo lỗi: tối thiểu 10.000 VNĐ",
+  "actual": "Chưa thực thi",
+  "result": "Chưa thực thi",
+  "severity": "",
+  "note": "Chưa có mã nguồn payment.",
+  "evidence": []
+ },
+ {
+  "id": "TC_EP_02",
+  "ref": "Kỹ thuật TC_EP_02",
+  "module": "Thanh toán cọc",
+  "technique": "EP/BVA",
+  "steps": "Bằng 0",
+  "input": "0",
+  "expected": "Báo lỗi nhập số tiền hợp lệ",
+  "actual": "Chưa thực thi",
+  "result": "Chưa thực thi",
+  "severity": "",
+  "note": "Chưa có mã nguồn payment.",
+  "evidence": []
+ },
+ {
+  "id": "TC_EP_03",
+  "ref": "Kỹ thuật TC_EP_03",
+  "module": "Thanh toán cọc",
+  "technique": "EP",
+  "steps": "Số tiền âm",
+  "input": "-50000",
+  "expected": "Không cho nhập hoặc báo lỗi",
+  "actual": "Chưa thực thi",
+  "result": "Chưa thực thi",
+  "severity": "",
+  "note": "Chưa có mã nguồn payment.",
+  "evidence": []
+ },
+ {
+  "id": "TC_EP_04",
+  "ref": "Kỹ thuật TC_EP_04",
+  "module": "Thanh toán cọc",
+  "technique": "EP",
+  "steps": "Ký tự chữ vào ô số tiền",
+  "input": "abc@#$",
+  "expected": "Chặn ký tự hoặc báo lỗi định dạng",
+  "actual": "Chưa thực thi",
+  "result": "Chưa thực thi",
+  "severity": "",
+  "note": "Chưa có mã nguồn payment.",
+  "evidence": []
+ },
+ {
+  "id": "AT01",
+  "ref": "Chiến lược AT01",
+  "module": "Giao diện",
+  "technique": "UAT",
+  "steps": "Mở index.html trên điện thoại và laptop",
+  "input": "-",
+  "expected": "Giao diện co giãn, không vỡ chữ",
+  "actual": "Chưa thực thi",
+  "result": "Chưa thực thi",
+  "severity": "",
+  "note": "Cần thiết bị hoặc trình duyệt thật.",
+  "evidence": []
+ }
+]

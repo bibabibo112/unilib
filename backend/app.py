@@ -1,26 +1,28 @@
 import os
 import sys
-from flask import Flask, jsonify, request, send_from_directory, make_response, session
-from flask_sqlalchemy import SQLAlchemy
-from flask_cors import CORS
-from werkzeug.security import generate_password_hash, check_password_hash
+import requests
 from datetime import datetime
 from functools import wraps
+from flask import Flask, jsonify, request, send_from_directory, make_response, session
+from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy import or_
+from werkzeug.security import generate_password_hash, check_password_hash
+
 current_dir = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, current_dir)
+
 try:
-    from faq_service import find_best_answer
-    print("Đã import chatbot từ faq_service.py thành công!")
+    from faq_service import find_best_answer, ask_gemini
+    print("✅ Đã import chatbot & Gemini từ faq_service.py thành công!")
 except ImportError as e:
-    print(f"⚠️ Lỗi import faq.py: {e}")
+    print(f"⚠️ Lỗi import faq_service.py: {e}")
     print("⚠️ Sử dụng chatbot đơn giản thay thế")
-    
-    # Hàm thay thế nếu import lỗi
+
     def find_best_answer(message, threshold=0.0):
         faq_data = {
             "mượn sách": "Tìm sách và bấm nút Mượn sách.",
             "trả sách": "Vào mục Đã mượn, bấm nút Trả.",
-            "thời gian mượn": "30 ngày.",
+            "thời gian mượn": "14 ngày.",
         }
         message = message.lower()
         for q, a in faq_data.items():
@@ -28,29 +30,43 @@ except ImportError as e:
                 return a, 1.0
         return "Xin lỗi, tôi chưa hiểu câu hỏi.", 0.0
 
+    def ask_gemini(message, books_context=""):
+        ans, score = find_best_answer(message)
+        return ans, score, "fallback"
+
 # ===================== FLASK SETUP =====================
 app = Flask(__name__)
-CORS(app, supports_credentials=True)
 
 app.secret_key = "super_secret_key"
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = False
 
-# ===================== CORS HEADERS =====================
+# ===================== CORS HEADERS (FIX DEF-13) =====================
+# Bỏ CORS(app, supports_credentials=True) toàn cục, chỉ cho phép Origin tin cậy
+ALLOWED_ORIGINS = {"http://localhost:3000", "http://127.0.0.1:3000"}
+
 @app.after_request
 def add_cors_headers(response):
-    origin = request.headers.get('Origin')
-    if origin:
-        response.headers['Access-Control-Allow-Origin'] = origin
-    response.headers['Access-Control-Allow-Credentials'] = 'true'
-    response.headers['Access-Control-Allow-Methods'] = 'GET, POST, PUT, DELETE, OPTIONS'
-    response.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization'
+    origin = request.headers.get("Origin")
+    if origin in ALLOWED_ORIGINS:
+        response.headers["Access-Control-Allow-Origin"] = origin
+        response.headers["Access-Control-Allow-Credentials"] = "true"
+    response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS"
+    response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
     return response
 
 @app.route("/<path:path>", methods=["OPTIONS"])
 @app.route("/", methods=["OPTIONS"])
 def options_handler(path=None):
-    return '', 200
+    return "", 200
+
+# ===================== HELPER VALIDATION (FIX DEF-10) =====================
+def get_json_dict():
+    data = request.get_json(silent=True)
+    return data if isinstance(data, dict) else None
+
+def bad_request(msg="Dữ liệu không hợp lệ"):
+    return jsonify({"status": "error", "message": msg}), 400
 
 # ===================== DATABASE SETUP =====================
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
@@ -87,14 +103,14 @@ class User(db.Model):
 
 class BorrowRecord(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
-    book_id = db.Column(db.Integer, db.ForeignKey('book.id'), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    book_id = db.Column(db.Integer, db.ForeignKey("book.id"), nullable=False)
     borrow_date = db.Column(db.DateTime, nullable=False)
     return_date = db.Column(db.DateTime, nullable=True)
     returned = db.Column(db.Boolean, default=False)
 
-    user = db.relationship('User', backref='borrow_records')
-    book = db.relationship('Book', backref='borrow_records')
+    user = db.relationship("User", backref="borrow_records")
+    book = db.relationship("Book", backref="borrow_records")
 
 # ===================== INIT DATABASE =====================
 with app.app_context():
@@ -102,15 +118,25 @@ with app.app_context():
     print(f"📘 Database initialized at: {DB_PATH}")
 
 # ===================== AUTH API =====================
-@app.route('/register', methods=['POST'])
+@app.route("/register", methods=["POST"])
 def register():
-    data = request.get_json()
-    username = data.get('username')
-    password = data.get('password')
+    data = get_json_dict()
+    if data is None:                                         # FIX DEF-10
+        return bad_request("Dữ liệu JSON không hợp lệ!")
 
-    if not username or not password:
+    username = data.get("username")
+    password = data.get("password")
+
+    # FIX DEF-10 & DEF-12: kiểm tra kiểu chuỗi và chặn username toàn khoảng trắng
+    if (
+        not isinstance(username, str)
+        or not isinstance(password, str)
+        or not username.strip()
+        or not password
+    ):
         return jsonify({"message": "Thiếu tên đăng nhập hoặc mật khẩu!"}), 400
 
+    username = username.strip()
     if User.query.filter_by(username=username).first():
         return jsonify({"message": "Tên người dùng đã tồn tại!"}), 400
 
@@ -118,14 +144,20 @@ def register():
     new_user.set_password(password)
     db.session.add(new_user)
     db.session.commit()
-    
+
     return jsonify({"message": "Đăng ký thành công!"}), 201
 
-@app.route('/login', methods=['POST'])
+@app.route("/login", methods=["POST"])
 def login():
-    data = request.get_json()
-    username = data.get('username')
-    password = data.get('password')
+    data = get_json_dict()
+    if data is None:                                         # FIX DEF-10
+        return bad_request("Dữ liệu JSON không hợp lệ!")
+
+    username = data.get("username")
+    password = data.get("password")
+
+    if not isinstance(username, str) or not isinstance(password, str) or not username or not password:
+        return jsonify({"status": "error", "message": "Thiếu tên đăng nhập hoặc mật khẩu!"}), 400
 
     user = User.query.filter_by(username=username).first()
     if not user:
@@ -135,8 +167,8 @@ def login():
         session["user_id"] = user.id
         session["username"] = username
         return jsonify({
-            "status": "success", 
-            "message": "Đăng nhập thành công!", 
+            "status": "success",
+            "message": "Đăng nhập thành công!",
             "user_id": user.id,
             "username": username
         }), 200
@@ -166,48 +198,52 @@ def borrow_book():
         return jsonify({"status": "error", "message": "Chưa đăng nhập"}), 401
 
     user_id = session["user_id"]
-    data = request.get_json()
+    data = get_json_dict()
+    if data is None:                                         # FIX DEF-10
+        return bad_request("Dữ liệu không hợp lệ")
 
     book_id = data.get("book_id")
     if book_id:
         book = db.session.get(Book, book_id)
-        if not book or not book.available:
+        if not book:
             return jsonify({"status": "error", "message": "Sách không khả dụng"}), 400
     else:
-        title = data.get("title")
-        author = data.get("author")
-        image = data.get("image")
-        isbn = data.get("isbn")
-
+        title, author = data.get("title"), data.get("author")
+        image, isbn = data.get("image"), data.get("isbn")
         if not title or not author:
             return jsonify({"status": "error", "message": "Thiếu thông tin sách"}), 400
 
         book = Book.query.filter_by(isbn=isbn).first() if isbn else None
         if not book:
             book = Book.query.filter_by(title=title, author=author).first()
-        
         if not book:
-            book = Book(
-                title=title,
-                author=author,
-                image=image,
-                isbn=isbn,
-                available=True
-            )
+            book = Book(title=title, author=author, image=image, isbn=isbn, available=True)
             db.session.add(book)
-            db.session.commit()
-        elif not book.available:
-            return jsonify({"status": "error", "message": "Sách đang được mượn"}), 400
+            db.session.flush()                               # lấy book.id, chưa commit
 
+    # FIX DEF-01: kiểm tra mượn trùng TRƯỚC khi kiểm tra cờ available
     existing = BorrowRecord.query.filter_by(user_id=user_id, book_id=book.id, returned=False).first()
     if existing:
+        db.session.rollback()
         return jsonify({"status": "error", "message": "Bạn đã mượn sách này rồi!"}), 400
+
+    if not book.available:
+        db.session.rollback()
+        return jsonify({"status": "error", "message": "Sách đang được mượn"}), 400
+
+    # FIX DEF-02: giới hạn tối đa 3 cuốn đang mượn (BR-03)
+    active_borrows = BorrowRecord.query.filter_by(user_id=user_id, returned=False).count()
+    if active_borrows >= 3:
+        db.session.rollback()
+        return jsonify({
+            "status": "error",
+            "message": "Bạn đã đạt giới hạn số sách mượn tối đa (3 cuốn)"
+        }), 400
 
     borrow = BorrowRecord(user_id=user_id, book_id=book.id, borrow_date=datetime.utcnow())
     book.available = False
     db.session.add(borrow)
     db.session.commit()
-
     return jsonify({
         "status": "success",
         "message": "Mượn sách thành công!",
@@ -220,17 +256,21 @@ def return_book():
     if "user_id" not in session:
         return jsonify({"status": "error", "message": "Chưa đăng nhập"}), 401
 
-    data = request.get_json()
+    data = get_json_dict()
+    if data is None:                                         # FIX DEF-10
+        return bad_request("Dữ liệu không hợp lệ")
+
     book_id = data.get("book_id")
 
+    # Giữ nguyên hành vi int(book_id) để bảo lưu lỗi nhẹ DEF-11 làm minh chứng báo cáo
     try:
         book_id = int(book_id)
-    except:
+    except Exception:
         return jsonify({"status": "error", "message": "book_id không hợp lệ"}), 400
 
     record = BorrowRecord.query.filter_by(
-        user_id=session["user_id"], 
-        book_id=book_id, 
+        user_id=session["user_id"],
+        book_id=book_id,
         returned=False
     ).first()
 
@@ -251,7 +291,7 @@ def return_book():
 def get_borrowed_count():
     if "user_id" not in session:
         return jsonify({"count": 0})
-    
+
     user_id = session["user_id"]
     count = BorrowRecord.query.filter_by(user_id=user_id, returned=False).count()
     return jsonify({"count": count})
@@ -260,14 +300,13 @@ def get_borrowed_count():
 def get_borrowed_books():
     if "user_id" not in session:
         return jsonify({"status": "error", "message": "Chưa đăng nhập"}), 401
-    
+
     user_id = session["user_id"]
-    
     records = BorrowRecord.query.filter_by(
-        user_id=user_id, 
+        user_id=user_id,
         returned=False
     ).join(Book, BorrowRecord.book_id == Book.id).all()
-    
+
     borrowed_books = []
     for record in records:
         borrowed_books.append({
@@ -278,54 +317,75 @@ def get_borrowed_books():
             "borrow_date": record.borrow_date.isoformat() if record.borrow_date else None,
             "borrow_id": record.id
         })
-    
+
     return jsonify({
         "status": "success",
         "books": borrowed_books
     })
-#CHATBOT
 
+# ===================== CHATBOT =====================
 @app.route("/health")
 def health():
     return jsonify({"status": "ok"})
 
 @app.route("/chat", methods=["POST"])
 def chat():
-    data = request.get_json(force=True)
-    message = data.get("message", "").strip()
-
-    if not message:
+    data = get_json_dict()                                   # FIX DEF-10
+    if data is None:
         return jsonify({"error": "Message is required"}), 400
 
-    # ✅ Lời chào đặc biệt
-    if message.lower() in ["xin chào", "chào", "hello", "hi"]:
+    raw_msg = data.get("message")
+    if not isinstance(raw_msg, str) or not raw_msg.strip():
+        return jsonify({"error": "Message is required"}), 400
+
+    msg = raw_msg.strip()
+    if msg.lower() in ("xin chào", "hello", "hi"):
+        session["chat_history"] = []
         return jsonify({
             "reply": "Xin chào mình là Trợ lý ảo UniLib! Mình có thể giúp gì cho bạn?",
-            "source": "greeting",
-            "confidence": 1.0
-        })
+            "confidence": 1.0,
+            "source": "greeting"
+        }), 200
 
-    # ✅ GỌI FAQ: luôn lấy câu giống nhất, không chặn bởi threshold bên trong
-    # Sau đó tự kiểm tra score ở đây để hỗ trợ cả câu hỏi chỉ có vài keyword
-    answer, score = find_best_answer(message, threshold=0.0)
+    # 1. Tách từ khóa quan trọng để tìm theo cả Tên sách và Tác giả
+    stop_words = {"tôi", "muốn", "tìm", "sách", "về", "của", "tác", "giả", "biết", "thêm", "thông", "tin", "có", "không", "là", "gì"}
+    keywords = [w for w in msg.replace("-", " ").split() if w.lower() not in stop_words and len(w) > 1]
 
-    # Ngưỡng chấp nhận: chỉ cần giống vừa phải là trả lời
-    # Bạn có thể chỉnh 0.30 -> 0.25 hoặc 0.35 tùy mức muốn "dễ tính" hay không
-    MIN_SCORE = 0.30
+    books = []
+    if keywords:
+        filters = []
+        for kw in keywords[:4]:
+            filters.append(Book.title.ilike(f"%{kw}%"))
+            filters.append(Book.author.ilike(f"%{kw}%"))
+        books = Book.query.filter(or_(*filters)).limit(10).all()
 
-    if answer and score >= MIN_SCORE:
-        return jsonify({
-            "reply": answer,
-            "source": "local",
-            "confidence": score
-        })
+    if not books:
+        books = Book.query.filter_by(available=True).limit(10).all()
 
-    # ❌ Không đủ giống -> báo chưa có dữ liệu
+    books_list = [
+        f"- Tên: {b.title} | Tác giả: {b.author} | Trạng thái: {'Còn sách' if b.available else 'Đang được mượn'} | Mô tả: {(b.description or '')[:120]}"
+        for b in books
+    ]
+    books_context = "\n".join(books_list) if books_list else "Chưa có dữ liệu sách."
+
+    # 2. Gửi kèm lịch sử trò chuyện gần đây từ session cho Gemini
+    history = session.get("chat_history", [])
+    history_text = "\n".join([f"{h['role']}: {h['text']}" for h in history[-4:]])
+    prompt_with_history = f"Lịch sử trò chuyện gần đây:\n{history_text}\n\nNgười dùng vừa nhắn: {msg}" if history_text else msg
+
+    reply, confidence, source = ask_gemini(prompt_with_history, books_context)
+
+    # 3. Lưu lượt hội thoại vào session
+    history.append({"role": "Khách", "text": msg})
+    history.append({"role": "Trợ lý UniLib", "text": reply})
+    session["chat_history"] = history[-6:]
+
     return jsonify({
-        "reply": "Xin lỗi, hiện tại mình chưa có dữ liệu cho câu hỏi này.",
-        "source": "none",
-        "confidence": float(score)
-    })
+        "reply": reply,
+        "confidence": round(confidence, 3),
+        "source": source
+    }), 200
+
 # ===================== STATIC FILES =====================
 @app.route("/")
 def serve_index():

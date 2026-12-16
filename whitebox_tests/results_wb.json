@@ -1,0 +1,664 @@
+{
+  "generated_at": "2026-12-11T09:04:54.800193+00:00",
+  "total": 100,
+  "passed": 79,
+  "failed": 21,
+  "use_cases": [
+    {
+      "name": "UC01 - Đăng ký tài khoản",
+      "total": 6,
+      "passed": 4,
+      "failed": 2,
+      "failures": [
+        {
+          "test": "test_WB_REG_05_json_null_returns_client_error",
+          "message": "AssertionError: 500 not found in range(400, 500) : expected 4xx, got HTTP 500"
+        },
+        {
+          "test": "test_WB_REG_06_non_string_password_is_rejected",
+          "message": "AssertionError: 500 not found in range(400, 500) : expected 4xx, got HTTP 500"
+        }
+      ],
+      "cases": [
+        {
+          "test": "WB_REG_01_valid_registration_hashes_password",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_REG_02_missing_username_is_rejected",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_REG_03_empty_password_is_rejected",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_REG_04_duplicate_username_is_rejected",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_REG_05_json_null_returns_client_error",
+          "status": "FAIL",
+          "message": "AssertionError: 500 not found in range(400, 500) : expected 4xx, got HTTP 500"
+        },
+        {
+          "test": "WB_REG_06_non_string_password_is_rejected",
+          "status": "FAIL",
+          "message": "AssertionError: 500 not found in range(400, 500) : expected 4xx, got HTTP 500"
+        }
+      ]
+    },
+    {
+      "name": "UC02 - Đăng nhập",
+      "total": 6,
+      "passed": 4,
+      "failed": 2,
+      "failures": [
+        {
+          "test": "test_WB_LOGIN_05_missing_password_is_client_error",
+          "message": "AssertionError: 500 not found in range(400, 500) : expected 4xx, got HTTP 500"
+        },
+        {
+          "test": "test_WB_LOGIN_06_json_null_is_client_error",
+          "message": "AssertionError: 500 not found in range(400, 500) : expected 4xx, got HTTP 500"
+        }
+      ],
+      "cases": [
+        {
+          "test": "WB_LOGIN_01_valid_credentials_create_session",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_LOGIN_02_unknown_user_is_rejected",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_LOGIN_03_wrong_password_is_rejected",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_LOGIN_04_empty_body_is_client_error",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_LOGIN_05_missing_password_is_client_error",
+          "status": "FAIL",
+          "message": "AssertionError: 500 not found in range(400, 500) : expected 4xx, got HTTP 500"
+        },
+        {
+          "test": "WB_LOGIN_06_json_null_is_client_error",
+          "status": "FAIL",
+          "message": "AssertionError: 500 not found in range(400, 500) : expected 4xx, got HTTP 500"
+        }
+      ]
+    },
+    {
+      "name": "UC03 - Quản lý phiên",
+      "total": 5,
+      "passed": 5,
+      "failed": 0,
+      "failures": [],
+      "cases": [
+        {
+          "test": "WB_SESS_01_check_auth_without_session",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_SESS_02_check_auth_with_session",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_SESS_03_logout_clears_session",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_SESS_04_logout_is_idempotent",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_SESS_05_missing_session_username_uses_empty_default",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "name": "UC04 - Mượn sách",
+      "total": 15,
+      "passed": 12,
+      "failed": 3,
+      "failures": [
+        {
+          "test": "test_WB_BORROW_11_same_user_gets_duplicate_borrow_message",
+          "message": " : got 'Sách không khả dụng'"
+        },
+        {
+          "test": "test_WB_BORROW_13_fourth_active_borrow_is_rejected",
+          "message": " : actual statuses: [200, 200, 200, 200]"
+        },
+        {
+          "test": "test_WB_BORROW_15_json_null_is_client_error",
+          "message": "AssertionError: 500 not found in range(400, 500) : expected 4xx, got HTTP 500"
+        }
+      ],
+      "cases": [
+        {
+          "test": "WB_BORROW_01_requires_login",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_BORROW_02_borrow_available_book_by_id",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_BORROW_03_unknown_book_id_is_rejected",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_BORROW_04_unavailable_book_id_is_rejected",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_BORROW_05_missing_title_is_rejected",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_BORROW_06_missing_author_is_rejected",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_BORROW_07_unknown_title_creates_book_and_record",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_BORROW_08_reuses_existing_book_by_isbn",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_BORROW_09_reuses_existing_book_by_title_and_author",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_BORROW_10_another_user_cannot_borrow_unavailable_book",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_BORROW_11_same_user_gets_duplicate_borrow_message",
+          "status": "FAIL",
+          "message": " : got 'Sách không khả dụng'"
+        },
+        {
+          "test": "WB_BORROW_12_existing_record_is_detected_if_book_marked_available",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_BORROW_13_fourth_active_borrow_is_rejected",
+          "status": "FAIL",
+          "message": " : actual statuses: [200, 200, 200, 200]"
+        },
+        {
+          "test": "WB_BORROW_14_zero_book_id_does_not_create_record",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_BORROW_15_json_null_is_client_error",
+          "status": "FAIL",
+          "message": "AssertionError: 500 not found in range(400, 500) : expected 4xx, got HTTP 500"
+        }
+      ]
+    },
+    {
+      "name": "UC05 - Trả sách",
+      "total": 9,
+      "passed": 7,
+      "failed": 2,
+      "failures": [
+        {
+          "test": "test_WB_RETURN_08_fractional_book_id_is_rejected",
+          "message": "AssertionError: 200 != 400"
+        },
+        {
+          "test": "test_WB_RETURN_09_json_null_is_client_error",
+          "message": "AssertionError: 500 not found in range(400, 500) : expected 4xx, got HTTP 500"
+        }
+      ],
+      "cases": [
+        {
+          "test": "WB_RETURN_01_requires_login",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_RETURN_02_invalid_or_missing_book_id_is_rejected",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_RETURN_03_unborrowed_book_is_not_found",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_RETURN_04_borrow_then_return_by_string_id",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_RETURN_05_other_user_cannot_return_borrowed_book",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_RETURN_06_returning_twice_fails_second_attempt",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_RETURN_07_return_succeeds_if_book_row_was_deleted",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_RETURN_08_fractional_book_id_is_rejected",
+          "status": "FAIL",
+          "message": "AssertionError: 200 != 400"
+        },
+        {
+          "test": "WB_RETURN_09_json_null_is_client_error",
+          "status": "FAIL",
+          "message": "AssertionError: 500 not found in range(400, 500) : expected 4xx, got HTTP 500"
+        }
+      ]
+    },
+    {
+      "name": "UC06 - Xem sách đang mượn",
+      "total": 6,
+      "passed": 6,
+      "failed": 0,
+      "failures": [],
+      "cases": [
+        {
+          "test": "WB_LIST_01_count_without_login_is_zero",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_LIST_02_count_tracks_unreturned_records",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_LIST_03_book_list_requires_login",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_LIST_04_empty_book_list_has_no_loop_items",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_LIST_05_multiple_records_include_all_fields_and_iso_dates",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_LIST_06_list_filters_returned_and_other_users_records",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "name": "UC07 - Chatbot và FAQ",
+      "total": 29,
+      "passed": 23,
+      "failed": 6,
+      "failures": [
+        {
+          "test": "test_WB_CHAT_06_weather_question_does_not_match_faq",
+          "message": "+ none"
+        },
+        {
+          "test": "test_WB_CHAT_09_numeric_message_returns_client_error",
+          "message": "AssertionError: 500 not found in range(400, 500) : expected 4xx, got HTTP 500"
+        },
+        {
+          "test": "test_WB_CHAT_10_null_message_returns_client_error",
+          "message": "AssertionError: 500 not found in range(400, 500) : expected 4xx, got HTTP 500"
+        },
+        {
+          "test": "test_WB_FAQ_02_normalize_combining_unicode_to_same_text",
+          "message": "+ mượn sách"
+        },
+        {
+          "test": "test_WB_FAQ_10_malformed_faq_item_does_not_raise",
+          "message": "AssertionError: malformed FAQ raised KeyError: 'question'"
+        },
+        {
+          "test": "test_WB_FAQ_15_json_object_with_invalid_schema_uses_defaults",
+          "message": "AssertionError: {'mượn sách': '...'} is not an instance of <class 'list'>"
+        }
+      ],
+      "cases": [
+        {
+          "test": "WB_CHAT_01_empty_whitespace_and_missing_message",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_CHAT_02_greetings_are_recognized_case_insensitively",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_CHAT_03_greeting_inside_longer_sentence_is_not_exact_match",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_CHAT_04_exact_default_faq_question_is_answered",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_CHAT_05_unrelated_message_uses_fallback",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_CHAT_06_weather_question_does_not_match_faq",
+          "status": "FAIL",
+          "message": "+ none"
+        },
+        {
+          "test": "WB_CHAT_07_answer_and_threshold_conditions_mcdc",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_CHAT_08_non_json_text_returns_client_error",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_CHAT_09_numeric_message_returns_client_error",
+          "status": "FAIL",
+          "message": "AssertionError: 500 not found in range(400, 500) : expected 4xx, got HTTP 500"
+        },
+        {
+          "test": "WB_CHAT_10_null_message_returns_client_error",
+          "status": "FAIL",
+          "message": "AssertionError: 500 not found in range(400, 500) : expected 4xx, got HTTP 500"
+        },
+        {
+          "test": "WB_CHAT_11_large_message_completes_quickly",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_CHAT_12_health_check",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_FAQ_01_normalize_case_punctuation_and_spaces",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_FAQ_02_normalize_combining_unicode_to_same_text",
+          "status": "FAIL",
+          "message": "+ mượn sách"
+        },
+        {
+          "test": "WB_FAQ_03_empty_symbols_and_duplicate_tokens",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_FAQ_04_token_overlap_empty_and_jaccard_paths",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_FAQ_05_character_similarity_identical_and_different",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_FAQ_06_combined_similarity_bonus_and_cap",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_FAQ_07_empty_faq_has_no_answer",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_FAQ_08_threshold_equal_and_above_boundary",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_FAQ_09_tied_questions_keep_first_answer",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_FAQ_10_malformed_faq_item_does_not_raise",
+          "status": "FAIL",
+          "message": "AssertionError: malformed FAQ raised KeyError: 'question'"
+        },
+        {
+          "test": "WB_FAQ_11_missing_file_uses_defaults",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_FAQ_12_valid_utf8_file_is_loaded",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_FAQ_13_invalid_json_uses_defaults",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_FAQ_14_invalid_utf8_uses_defaults",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_FAQ_15_json_object_with_invalid_schema_uses_defaults",
+          "status": "FAIL",
+          "message": "AssertionError: {'mượn sách': '...'} is not an instance of <class 'list'>"
+        },
+        {
+          "test": "WB_FAQ_16_running_faq_service_as_script",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_FAQ_17_app_fallback_when_faq_import_fails",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "name": "UC08 - Hạ tầng",
+      "total": 8,
+      "passed": 7,
+      "failed": 1,
+      "failures": [
+        {
+          "test": "test_WB_INFRA_03_untrusted_origin_is_not_reflected",
+          "message": "AssertionError: 'http://evil.example' is not None"
+        }
+      ],
+      "cases": [
+        {
+          "test": "WB_INFRA_01_allowed_origin_has_cors_headers",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_INFRA_02_missing_origin_has_no_allow_origin",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_INFRA_03_untrusted_origin_is_not_reflected",
+          "status": "FAIL",
+          "message": "AssertionError: 'http://evil.example' is not None"
+        },
+        {
+          "test": "WB_INFRA_04_options_preflight_routes_return_200",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_INFRA_05_root_serves_signup_page",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_INFRA_06_static_file_and_missing_file_status",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_INFRA_07_path_traversal_does_not_expose_backend_source",
+          "status": "PASS"
+        },
+        {
+          "test": "WB_INFRA_08_main_block_runs_on_expected_interface",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "name": "UC09 - Thanh toán tiền cọc",
+      "total": 16,
+      "passed": 11,
+      "failed": 5,
+      "failures": [
+        {
+          "test": "WB_PAY_09",
+          "message": "Expected values to be strictly equal:\n\n1 !== 0\n"
+        },
+        {
+          "test": "WB_PAY_10",
+          "message": "Expected values to be strictly equal:\n\n1 !== 0\n"
+        },
+        {
+          "test": "WB_PAY_11",
+          "message": "decimal accepted with incorrect summary \"50.000.5\""
+        },
+        {
+          "test": "WB_PAY_12",
+          "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n+   true,\n    false,\n-   false\n  ]\n"
+        },
+        {
+          "test": "WB_PAY_16",
+          "message": "Expected values to be strictly equal:\n\n3 !== 1\n"
+        }
+      ],
+      "cases": [
+        {
+          "id": "WB_PAY_01",
+          "passed": true,
+          "expected": "correct thousands formatting",
+          "actual": [
+            "999",
+            "50.000",
+            "1.234.567"
+          ]
+        },
+        {
+          "id": "WB_PAY_02",
+          "passed": true,
+          "expected": "valid QR and normalized summary",
+          "actual": {
+            "qrData": "PAYMENT|NAME=Nguyễn Đắc Minh|AMOUNT=50000|METHOD=Momo",
+            "amount": "50.000"
+          }
+        },
+        {
+          "id": "WB_PAY_03",
+          "passed": true,
+          "expected": "empty name is rejected without creating a QR",
+          "actual": {
+            "alert": "Vui lòng nhập họ tên và số tiền hợp lệ!",
+            "qrCount": 0
+          }
+        },
+        {
+          "id": "WB_PAY_04",
+          "passed": true,
+          "expected": "empty amount is rejected without creating a QR",
+          "actual": {
+            "alert": "Vui lòng nhập họ tên và số tiền hợp lệ!",
+            "qrCount": 0
+          }
+        },
+        {
+          "id": "WB_PAY_05",
+          "passed": true,
+          "expected": "non-numeric amount is rejected without creating a QR",
+          "actual": {
+            "alert": "Vui lòng nhập họ tên và số tiền hợp lệ!",
+            "qrCount": 0
+          }
+        },
+        {
+          "id": "WB_PAY_06",
+          "passed": true,
+          "expected": "zero amount is rejected without creating a QR",
+          "actual": {
+            "alert": "Vui lòng nhập họ tên và số tiền hợp lệ!",
+            "qrCount": 0
+          }
+        },
+        {
+          "id": "WB_PAY_07",
+          "passed": true,
+          "expected": "negative amount is rejected without creating a QR",
+          "actual": {
+            "alert": "Vui lòng nhập họ tên và số tiền hợp lệ!",
+            "qrCount": 0
+          }
+        },
+        {
+          "id": "WB_PAY_08",
+          "passed": true,
+          "expected": "whitespace-only inputs is rejected without creating a QR",
+          "actual": {
+            "alert": "Vui lòng nhập họ tên và số tiền hợp lệ!",
+            "qrCount": 0
+          }
+        },
+        {
+          "id": "WB_PAY_09",
+          "passed": false,
+          "expected": "amount below 10000 is rejected",
+          "actual": "Expected values to be strictly equal:\n\n1 !== 0\n"
+        },
+        {
+          "id": "WB_PAY_10",
+          "passed": false,
+          "expected": "amount above 5000000 is rejected",
+          "actual": "Expected values to be strictly equal:\n\n1 !== 0\n"
+        },
+        {
+          "id": "WB_PAY_11",
+          "passed": false,
+          "expected": "decimal amount is rejected or formatted accurately",
+          "actual": "decimal accepted with incorrect summary \"50.000.5\""
+        },
+        {
+          "id": "WB_PAY_12",
+          "passed": false,
+          "expected": "scientific and hexadecimal notation are rejected",
+          "actual": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n+   true,\n    false,\n-   false\n  ]\n"
+        },
+        {
+          "id": "WB_PAY_13",
+          "passed": true,
+          "expected": "untrusted name is inserted as text, not HTML",
+          "actual": {
+            "textContent": "<img Src=x Onerror=alert(1)>"
+          }
+        },
+        {
+          "id": "WB_PAY_14",
+          "passed": true,
+          "expected": "confirm without a transaction is rejected",
+          "actual": {
+            "alerts": [
+              "Bạn chưa tạo giao dịch!"
+            ],
+            "popups": 0
+          }
+        },
+        {
+          "id": "WB_PAY_15",
+          "passed": true,
+          "expected": "successful confirmation shows popup then redirects",
+          "actual": {
+            "popupCount": 1,
+            "delay": 3800,
+            "redirect": "index.html"
+          }
+        },
+        {
+          "id": "WB_PAY_16",
+          "passed": false,
+          "expected": "repeated confirmation creates only one popup and timer",
+          "actual": "Expected values to be strictly equal:\n\n3 !== 1\n"
+        }
+      ]
+    }
+  ]
+}

@@ -6,6 +6,7 @@ from flask_cors import CORS
 from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime
 from functools import wraps
+from faq_service import ask_gemini
 current_dir = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, current_dir)
 try:
@@ -291,41 +292,30 @@ def health():
 
 @app.route("/chat", methods=["POST"])
 def chat():
-    data = request.get_json(force=True)
-    message = data.get("message", "").strip()
+    data = request.get_json(silent=True) or {}
+    raw_msg = data.get("message")
 
-    if not message:
+    if not isinstance(raw_msg, str) or not raw_msg.strip():
         return jsonify({"error": "Message is required"}), 400
 
-    # ✅ Lời chào đặc biệt
-    if message.lower() in ["xin chào", "chào", "hello", "hi"]:
+    msg = raw_msg.strip()
+    if msg.lower() in ("xin chào", "hello", "hi"):
         return jsonify({
             "reply": "Xin chào mình là Trợ lý ảo UniLib! Mình có thể giúp gì cho bạn?",
-            "source": "greeting",
-            "confidence": 1.0
-        })
+            "confidence": 1.0,
+            "source": "greeting"
+        }), 200
 
-    # ✅ GỌI FAQ: luôn lấy câu giống nhất, không chặn bởi threshold bên trong
-    # Sau đó tự kiểm tra score ở đây để hỗ trợ cả câu hỏi chỉ có vài keyword
-    answer, score = find_best_answer(message, threshold=0.0)
+    # Truyền thêm 15 cuốn sách đang sẵn có trong DB để Gemini gợi ý sát thực tế
+    books = Book.query.filter_by(available=True).limit(15).all()
+    books_context = "\n".join(f"- {b.title} ({b.author})" for b in books)
 
-    # Ngưỡng chấp nhận: chỉ cần giống vừa phải là trả lời
-    # Bạn có thể chỉnh 0.30 -> 0.25 hoặc 0.35 tùy mức muốn "dễ tính" hay không
-    MIN_SCORE = 0.30
-
-    if answer and score >= MIN_SCORE:
-        return jsonify({
-            "reply": answer,
-            "source": "local",
-            "confidence": score
-        })
-
-    # ❌ Không đủ giống -> báo chưa có dữ liệu
+    reply, confidence, source = ask_gemini(msg, books_context)
     return jsonify({
-        "reply": "Xin lỗi, hiện tại mình chưa có dữ liệu cho câu hỏi này.",
-        "source": "none",
-        "confidence": float(score)
-    })
+        "reply": reply,
+        "confidence": round(confidence, 3),
+        "source": source
+    }), 200
 # ===================== STATIC FILES =====================
 @app.route("/")
 def serve_index():
